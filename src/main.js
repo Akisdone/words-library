@@ -1,10 +1,13 @@
 import './style.css'
 import * as THREE from 'three'
-import { buildRoom } from './room.js'
-
+import { buildRoom, ROOM } from './room.js'
+import { createControls } from './controls.js'
+import { buildShelves } from './shelves.js'
+import { books } from './books.js'
+import { setupBookInteraction } from './interaction.js'
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x1a1410)
-scene.fog = new THREE.FogExp2(0x1a1410, 0.02) // distance fades into warm dark
+scene.fog = new THREE.FogExp2(0x1a1410, 0.02)
 
 const camera = new THREE.PerspectiveCamera(
   60,
@@ -12,22 +15,29 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   100
 )
-camera.position.set(0, 1.6, 10) // eye height, near the "door" end
+camera.position.set(0, 1.6, 10)
 
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-renderer.toneMapping = THREE.ACESFilmicToneMapping // softer, more filmic light
+renderer.toneMapping = THREE.ACESFilmicToneMapping
 document.body.appendChild(renderer.domElement)
 
 scene.add(buildRoom(renderer))
+const shelves = buildShelves(books)
+scene.add(shelves.group)
 
-// For now the camera drifts gently so you can judge the room.
-// Real walking comes in the next step.
+const controls = createControls(camera, renderer.domElement, ROOM)
+setupBookInteraction({
+  camera,
+  renderer,
+  bookMeshes: shelves.bookMeshes,
+})
+const clock = new THREE.Clock()
+
 function animate() {
-  const t = performance.now() / 1000
-  camera.position.x = Math.sin(t * 0.3) * 0.5
-  camera.lookAt(0, 2.6, -10)
+  const dt = Math.min(clock.getDelta(), 0.05) // cap, so a lag spike can't teleport you
+  controls.update(dt)
   renderer.render(scene, camera)
   requestAnimationFrame(animate)
 }
