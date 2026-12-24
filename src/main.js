@@ -5,6 +5,7 @@ import { createControls } from './controls.js'
 import { buildShelves } from './shelves.js'
 import { books } from './books.js'
 import { setupBookInteraction } from './interaction.js'
+import { setupIntro } from './intro.js'
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x1a1410)
 scene.fog = new THREE.FogExp2(0x1a1410, 0.02)
@@ -23,7 +24,9 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 document.body.appendChild(renderer.domElement)
 
-scene.add(buildRoom(renderer))
+
+const room = buildRoom(renderer)
+scene.add(room)
 const shelves = buildShelves(books)
 scene.add(shelves.group)
 
@@ -33,11 +36,17 @@ setupBookInteraction({
   renderer,
   bookMeshes: shelves.bookMeshes,
 })
+const intro = setupIntro({
+  camera,
+  renderer,
+  entrance: room.userData.entrance,
+})
 const clock = new THREE.Clock()
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05) // cap, so a lag spike can't teleport you
   controls.update(dt)
+  intro.update()
   renderer.render(scene, camera)
   requestAnimationFrame(animate)
 }

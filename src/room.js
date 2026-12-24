@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { buildWalls, buildEntrance } from './door.js'
 
 // Room size in metres. Everything else is placed relative to this.
 export const ROOM = { width: 12, length: 24, height: 9 }
@@ -60,17 +61,13 @@ export function buildRoom(renderer) {
   const room = new THREE.Group()
   const maxAniso = renderer.capabilities.getMaxAnisotropy()
 
-  // Walls: a box seen from the inside (BackSide), in walnut brown
-  const walls = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM.width, ROOM.height, ROOM.length),
-    new THREE.MeshStandardMaterial({
-      color: 0x5a3a26,
-      roughness: 0.85,
-      side: THREE.BackSide,
-    })
-  )
-  walls.position.y = ROOM.height / 2
-  room.add(walls)
+  // Walls: four planes, with the arched doorway cut into the near wall
+  room.add(buildWalls(ROOM))
+
+  // The doors, the stone outside and the lantern
+  const entrance = buildEntrance(ROOM)
+  room.add(entrance.group)
+  room.userData.entrance = entrance
 
   // Floor: a flat plane, turned to lie down
   const floor = new THREE.Mesh(
@@ -103,7 +100,7 @@ export function buildRoom(renderer) {
   // Lights: soft fill plus three warm lamps down the room
   room.add(new THREE.HemisphereLight(0xffe2b8, 0x2a1a10, 0.5))
   for (const z of [6, -2, -10]) {
-    const lamp = new THREE.PointLight(0xffb866, 120, 0, 2)
+    const lamp = new THREE.PointLight(0xffb866, 70, 0, 2)
     lamp.position.set(0, 5.5, z)
     room.add(lamp)
   }

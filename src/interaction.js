@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import gsap from 'gsap'
 import { ui } from './ui.js'
+import { playPage } from './sounds.js'
 
 const REST_GLOW = 0.12
 
@@ -54,6 +55,7 @@ export function setupBookInteraction({ camera, renderer, bookMeshes }) {
 
   // ---------- Open: lift off the shelf, float to eye level ----------
   function openBook(mesh) {
+    playPage()
     ui.locked = true
     active = mesh
     home = { pos: mesh.position.clone(), quat: mesh.quaternion.clone() }
@@ -88,6 +90,7 @@ export function setupBookInteraction({ camera, renderer, bookMeshes }) {
   // ---------- Close: fly back to its exact gap on the shelf ----------
   function closeBook() {
     if (!active) return
+    playPage()
     const mesh = active
     hideOverlay()
     gsap.killTweensOf(mesh.position)
