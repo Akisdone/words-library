@@ -26,15 +26,26 @@ export function setupBookInteraction({ camera, renderer, bookMeshes }) {
     return hit ? hit.object : null
   }
 
-  // ---------- Hover glow (mouse only) ----------
+// ---------- Hover glow and title label (mouse only) ----------//
+  const tip = document.createElement('div')
+  tip.className = 'tip'
+  document.body.appendChild(tip)
+
   dom.addEventListener('pointermove', (e) => {
     if (ui.locked || e.pointerType !== 'mouse') return
     const book = pick(e.clientX, e.clientY)
-    if (book === hovered) return
-    if (hovered) hovered.material.emissiveIntensity = REST_GLOW
-    hovered = book
-    if (hovered) hovered.material.emissiveIntensity = 0.5
-    dom.style.cursor = hovered ? 'pointer' : ''
+    if (book !== hovered) {
+      if (hovered) hovered.material.emissiveIntensity = REST_GLOW
+      hovered = book
+      if (hovered) hovered.material.emissiveIntensity = 0.5
+      dom.style.cursor = hovered ? 'pointer' : ''
+      tip.textContent = hovered ? hovered.userData.book.title : ''
+      tip.classList.toggle('show', !!hovered)
+    }
+    if (hovered) {
+      tip.style.left = e.clientX + 14 + 'px'
+      tip.style.top = e.clientY + 14 + 'px'
+    }
   })
 
   // ---------- Tap (not drag) opens a book ----------
@@ -56,6 +67,7 @@ export function setupBookInteraction({ camera, renderer, bookMeshes }) {
   // ---------- Open: lift off the shelf, float to eye level ----------
   function openBook(mesh) {
     playPage()
+    tip.classList.remove('show')
     ui.locked = true
     active = mesh
     home = { pos: mesh.position.clone(), quat: mesh.quaternion.clone() }
@@ -141,20 +153,25 @@ export function setupBookInteraction({ camera, renderer, bookMeshes }) {
     })
     return el
   }
-
   function showOverlay(book) {
+    const statusText = {
+      Completed: 'Finished reading',
+      Reading: 'Reading now',
+      'Not started': 'On my to-read pile',
+    }
     overlay.querySelector('.b-title').textContent = book.title
-    overlay.querySelector('.b-author').textContent = 'by ' + book.author
-    overlay.querySelector('.b-date').textContent = 'Read ' + book.dateRead
-    overlay.querySelector('.b-note').textContent = book.note
-    overlay.querySelector('.b-rating').textContent =
-      '★'.repeat(book.rating) + '☆'.repeat(5 - book.rating)
+    overlay.querySelector('.b-author').textContent = book.author
+      ? 'by ' + book.author
+      : ''
+    overlay.querySelector('.b-date').textContent =
+      statusText[book.status] || book.status
+    overlay.querySelector('.b-note').textContent =
+      book.note || 'My thoughts on this one are coming soon.'
+    overlay.querySelector('.b-rating').textContent = book.rating
+      ? '★'.repeat(book.rating) + '☆'.repeat(5 - book.rating)
+      : ''
     overlay.classList.add('open')
-    gsap.fromTo(
-      overlay,
-      { opacity: 0 },
-      { opacity: 1, duration: 0.4 }
-    )
+    gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.4 })
     gsap.fromTo(
       overlay.querySelector('.spread'),
       { scale: 0.92, y: 20 },

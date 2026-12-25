@@ -9,8 +9,6 @@ const SHELF = {
   zEnd: 9.5, // ...to near the door, leaving the door end clear
   dividerEvery: 1.5, // a vertical board every 1.5 m
 }
-const REAL_ROW = 2 // shelf row at eye level (y about 1.2 to 1.7 m)
-const REAL_START_Z = 6.5 // your real books start here, near where you spawn
 
 // Seeded random numbers: the same library every time the page loads
 function makeRandom(seed) {
@@ -28,7 +26,29 @@ const FILLER_COLOURS = [
   '#5a4030', '#d8c9a8', '#7a4a5a', '#2d3f4f',
 ].map((c) => new THREE.Color(c))
 
-const REAL_COLOURS = ['#c9a45c', '#e2d3b0', '#b5654a', '#7e9a8a']
+// Spine colour for each shelf row of your own books
+const ROW_COLOUR = {
+  2: '#c9a45c', // 5 stars: gold, at eye level
+  1: '#e2d3b0', // 4 stars: cream
+  0: '#b5654a', // 3 stars and below: rust
+  3: '#7e9a8a', // reading now: sage
+  4: '#6f7f95', // to-read pile: grey-blue
+}
+
+// Which shelf row each group of your books lives on
+function groupBooks(books) {
+  const done = books.filter((b) => b.status === 'Completed')
+  return {
+    2: done.filter((b) => b.rating >= 5),
+    1: done.filter((b) => b.rating === 4),
+    0: done.filter((b) => b.rating <= 3),
+    3: books.filter((b) => b.status === 'Reading'),
+    4: books.filter((b) => b.status === 'Not started'),
+  }
+}
+
+// A book's spine width, a little wider for longer titles
+const widthOf = (b) => 0.05 + Math.min(b.title.length, 30) * 0.001
 
 export function buildShelves(books) {
   const group = new THREE.Group()
@@ -40,6 +60,15 @@ export function buildShelves(books) {
   const wood = new THREE.MeshStandardMaterial({ color: 0x6b4430, roughness: 0.8 })
   const fillers = [] // background books, drawn as one instanced mesh
   const bookMeshes = [] // your real books, one mesh each
+
+  // Work out where each row of your books starts, so they end near the door
+  const groups = groupBooks(books)
+  const startZ = {}
+  for (const [row, list] of Object.entries(groups)) {
+    const used = list.reduce((sum, b) => sum + widthOf(b) + 0.004, 0)
+    const dividers = Math.ceil(used / SHELF.dividerEvery) + 1
+    startZ[row] = SHELF.zEnd - 0.3 - used - dividers * 0.08
+  }
 
   for (const sign of [-1, 1]) {
     // sign -1 = left wall, +1 = right wall
@@ -70,16 +99,21 @@ export function buildShelves(books) {
       group.add(divider)
     }
 
-    // Books
-    const queue = sign === 1 ? [...books] : [] // real books go on the right wall
+    // Your books go on the right wall only
+    const queues = {}
+    if (sign === 1) {
+      for (const [row, list] of Object.entries(groups)) queues[row] = [...list]
+    }
 
     for (let r = 0; r < SHELF.rows; r++) {
       const baseY = r * SHELF.rowGap + 0.025
+      const queue = queues[r]
       let z = SHELF.zStart + 0.06
 
       while (z < SHELF.zEnd - 0.1) {
-        const isReal = queue.length > 0 && r === REAL_ROW && z >= REAL_START_Z
-        const w = isReal ? 0.07 : 0.04 + rand() * 0.05
+        const isReal = queue && queue.length > 0 && z >= startZ[r]
+        const book = isReal ? queue[0] : null
+        const w = isReal ? widthOf(book) : 0.04 + rand() * 0.05
 
         // Don't let a book overlap a divider board
         const k = Math.round((z - SHELF.zStart) / SHELF.dividerEvery)
@@ -95,15 +129,17 @@ export function buildShelves(books) {
           continue
         }
 
-        const h = isReal ? 0.46 : 0.3 + rand() * 0.22
+        const h = isReal ? 0.4 + (book.title.length % 6) * 0.015 : 0.3 + rand() * 0.22
         const d = isReal ? 0.26 : 0.22 + rand() * 0.08
         const inset = 0.02 + rand() * 0.03 // some books sit slightly back
         const x = caseX - sign * (SHELF.depth / 2 - d / 2 - inset)
         const y = baseY + h / 2
 
         if (isReal) {
-          const data = queue.shift()
-          const colour = REAL_COLOURS[bookMeshes.length % REAL_COLOURS.length]
+          queue.shift()
+          const colour = new THREE.Color(ROW_COLOUR[r]).offsetHSL(
+            0, 0, (rand() - 0.5) * 0.08
+          )
           const mesh = new THREE.Mesh(
             new THREE.BoxGeometry(d, h, w),
             new THREE.MeshStandardMaterial({
@@ -114,7 +150,7 @@ export function buildShelves(books) {
             })
           )
           mesh.position.set(x, y, z + w / 2)
-          mesh.userData.book = data // used later for clicking
+          mesh.userData.book = book // used for clicking and labels
           group.add(mesh)
           bookMeshes.push(mesh)
         } else {
@@ -126,6 +162,11 @@ export function buildShelves(books) {
         }
         z += w + 0.004
       }
+    }
+
+    // Warn if any of your books didn't fit on their shelf
+    for (const [row, left] of Object.entries(queues)) {
+      if (left.length) console.warn(`Row ${row}: ${left.length} books did not fit`)
     }
   }
 
