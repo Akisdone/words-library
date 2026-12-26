@@ -8,7 +8,6 @@ import { setupBookInteraction } from './interaction.js'
 import { setupIntro } from './intro.js'
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x1a1410)
-scene.fog = new THREE.FogExp2(0x1a1410, 0.02)
 
 const camera = new THREE.PerspectiveCamera(
   60,

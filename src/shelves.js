@@ -4,7 +4,7 @@ import { ROOM } from './room.js'
 const SHELF = {
   depth: 0.6, // how far the bookcase sticks out from the wall
   rowGap: 0.6, // vertical space per shelf
-  rows: 8,
+  rows: 7,
   zStart: -11.5, // bookcases run from the far end...
   zEnd: 9.5, // ...to near the door, leaving the door end clear
   dividerEvery: 1.5, // a vertical board every 1.5 m
@@ -56,8 +56,8 @@ export function buildShelves(books) {
   const length = SHELF.zEnd - SHELF.zStart
   const midZ = (SHELF.zStart + SHELF.zEnd) / 2
   const stackHeight = SHELF.rows * SHELF.rowGap
-
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4430, roughness: 0.8 })
+  
+  const wood = new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.8 })
   const fillers = [] // background books, drawn as one instanced mesh
   const bookMeshes = [] // your real books, one mesh each
 

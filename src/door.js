@@ -4,7 +4,7 @@ import * as THREE from 'three'
 const D = { half: 1.6, straight: 3.6 }
 const ARCH_TOP = D.straight + D.half
 
-function doorOutline(path) {
+export function doorOutline(path) {
   path.moveTo(-D.half, 0)
   path.lineTo(D.half, 0)
   path.lineTo(D.half, D.straight)
